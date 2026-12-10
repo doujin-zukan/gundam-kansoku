@@ -529,7 +529,7 @@ const CSS = `
 body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;color:#1c2534;background:#f5f8fd;line-height:1.65}
 a{color:#1d4ed8;text-decoration:none}
 a:hover{text-decoration:underline}
-header{background:#fff;border-bottom:1px solid #cfdef3;position:sticky;top:0;z-index:50}
+header{background:#fff;border-bottom:1px solid #cfdef3}
 .header-inner{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .site-title{font-size:19px;font-weight:800;color:#1c2534;white-space:nowrap}
 .site-title a{color:#1c2534}
