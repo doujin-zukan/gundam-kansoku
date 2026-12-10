@@ -26,6 +26,17 @@ TODAY = os.environ.get("KANSOKU_DATE") or datetime.now(JST).strftime("%Y-%m-%d")
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/120 Safari/537.36 gundam-kansoku/0.1"}
 
+# アクセス拒否（HTTP 401/403）がこの回数連続したら、この出典の
+# 収集を打ち切って次へ進む（フェイルファスト）。
+# 2026-12-10 初回実行の事故対策: 遊々亭が全件403のまま1,301型番×
+# 2ページを処理し続け、120分タイムアウトで生成・デプロイまで
+# 全て止まった。1出典の異常で全体を止めないための標準ガード。
+FAIL_FAST_DENIED = 10
+
+
+class AccessDenied(Exception):
+    """HTTP 401/403 のアクセス拒否。リトライしても無駄な拒否。"""
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from match_util import build_index, resolve  # noqa: E402
 from db_io import store_price  # noqa: E402
@@ -45,6 +56,13 @@ def fetch(url, retries=3):
             req = urllib.request.Request(url, headers=UA)
             with urllib.request.urlopen(req, timeout=60) as r:
                 return r.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                # アクセス拒否はリトライせず即座に伝える（フェイル
+                # ファストのカウンタ対象）
+                raise AccessDenied("HTTP %d: %s" % (e.code, url)) from e
+            last = e
+            time.sleep(2 * (i + 1))
         except Exception as e:  # noqa: BLE001
             last = e
             time.sleep(2 * (i + 1))
@@ -138,26 +156,42 @@ def main():
     seen_products = {"yuyutei_sell": {}, "yuyutei_buy": {}}
 
     def fetch_base(base_code):
-        """1型番分の販売・買取ページを取得して商品リストを返す。"""
+        """1型番分の販売・買取ページを取得して商品リストを返す。
+        戻り値: (base_code, results, n_ok, n_denied)。n_denied は
+        アクセス拒否（401/403）で失敗したリクエスト数。"""
         results = []
+        n_ok = 0
+        n_denied = 0
         for kind in ("sell", "buy"):
             url = ("https://yuyu-tei.jp/%s/gcg/s/search?search_word=%s"
                    % (kind, urllib.parse.quote(base_code)))
             try:
                 html = fetch(url)
+            except AccessDenied as e:
+                n_denied += 1
+                print("yuyutei %s %s access denied: %s"
+                      % (kind, base_code, e), flush=True)
+                continue
             except Exception as e:  # noqa: BLE001
                 print("yuyutei %s %s failed: %s" % (kind, base_code, e),
                       flush=True)
                 continue
+            n_ok += 1
             results.append((kind, parse_products(html, kind == "sell")))
             time.sleep(interval)
-        return base_code, results
+        return base_code, results, n_ok, n_denied
 
+    consec_denied = 0
+    aborted = False
     from concurrent.futures import ThreadPoolExecutor, as_completed
     with ThreadPoolExecutor(max_workers=5) as ex:
         futures = {ex.submit(fetch_base, b): b for b in todo}
         for fut in as_completed(futures):
-            base_code, results = fut.result()
+            base_code, results, n_ok, n_denied = fut.result()
+            if n_ok:
+                consec_denied = 0
+            else:
+                consec_denied += n_denied
             for kind, products in results:
                 source = "yuyutei_sell" if kind == "sell" else "yuyutei_buy"
                 for code_s, rarity, name, parallel, dist, price, stock in \
@@ -196,15 +230,27 @@ def main():
                       "unmatched=%d"
                       % (len(done), len(bases), fetched, stored, unmatched),
                       flush=True)
+            if consec_denied >= FAIL_FAST_DENIED:
+                aborted = True
+                print("yuyutei ABORTED: アクセス拒否が %d 回連続したため"
+                      "この出典の収集を打ち切ります（未処理 %d 型番）"
+                      % (consec_denied, len(todo) - len(done)), flush=True)
+                for f in futures:
+                    f.cancel()
+                break
+    note = "sell+buy per base code; unmatched=%d" % unmatched
+    if aborted:
+        note += "; ABORTED access-denied fail-fast (denied x%d)" \
+            % consec_denied
     conn.execute(
         "INSERT OR REPLACE INTO runs VALUES (?,?,?,?,?)",
-        (TODAY, "yuyutei", fetched, stored,
-         "sell+buy per base code; unmatched=%d" % unmatched))
+        (TODAY, "yuyutei", fetched, stored, note))
     conn.commit()
     conn.close()
-    print("DONE yuyutei fetched=%d stored=%d unmatched=%d"
-          % (fetched, stored, unmatched), flush=True)
-    return 0
+    print("DONE yuyutei fetched=%d stored=%d unmatched=%d%s"
+          % (fetched, stored, unmatched,
+             " ABORTED(access-denied)" if aborted else ""), flush=True)
+    return 1 if aborted else 0
 
 
 if __name__ == "__main__":

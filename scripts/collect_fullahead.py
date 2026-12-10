@@ -112,7 +112,14 @@ def fetch_records(token):
              'and VALID_INVALID in ("有効")')
     records = []
     last = -1
+    pages = 0
     while True:
+        pages += 1
+        if pages > 100:
+            # ページングが想定件数（実績は数ページ）を大きく超えて
+            # 終わらない場合の打ち切り（出典単位フェイルファスト）
+            raise RuntimeError(
+                "fullahead pagination exceeded 100 pages; aborted")
         params = [("app", "38"), ("query", query), ("apiToken", token),
                   ("lastRecId", str(last))]
         for f in FIELDS + ["$id"]:

@@ -145,14 +145,26 @@ def main():
         variants.setdefault(base, []).append((code, norm_rarity(rar), finish))
     state = {"rate_limited": 0}
     stored = with_stats = 0
+    # 検索の例外が連続したらこの出典を打ち切る（フェイルファスト。
+    # 429バックオフを使い切る失敗が全対象分続くと全体が止まるため）
+    consec_failures = 0
+    aborted = False
     for base_code, name in targets:
         query = "%s %s" % (name, base_code)
         try:
             items = search(query, state)
+            consec_failures = 0
         except Exception as e:  # noqa: BLE001
             print("furima search failed %r: %s" % (query, e),
                   file=sys.stderr, flush=True)
             items = None
+            consec_failures += 1
+            if consec_failures >= 5:
+                aborted = True
+                print("furima ABORTED: 検索失敗が %d 回連続したため"
+                      "この出典の収集を打ち切ります" % consec_failures,
+                      file=sys.stderr, flush=True)
+                break
         time.sleep(interval)
         if not items:
             continue
@@ -196,12 +208,14 @@ def main():
     conn.execute(
         "INSERT OR REPLACE INTO runs VALUES (?,?,?,?,?)",
         (TODAY, "furima", len(targets), stored,
-         "targets>=%d yen; with_stats=%d; rate_limited=%d"
-         % (MIN_TARGET_PRICE, with_stats, state["rate_limited"])))
+         "targets>=%d yen; with_stats=%d; rate_limited=%d%s"
+         % (MIN_TARGET_PRICE, with_stats, state["rate_limited"],
+            "; ABORTED consecutive-failures fail-fast" if aborted else "")))
     conn.commit()
     conn.close()
-    print("DONE furima targets=%d with_stats=%d stored=%d rate_limited=%d"
-          % (len(targets), with_stats, stored, state["rate_limited"]),
+    print("DONE furima targets=%d with_stats=%d stored=%d rate_limited=%d%s"
+          % (len(targets), with_stats, stored, state["rate_limited"],
+             " ABORTED(consecutive-failures)" if aborted else ""),
           flush=True)
     return 0
 
