@@ -224,3 +224,8 @@
 - 確認: 生成器 scripts/generate_site.mjs の SISTER_SITES は既に統一済み（ラブカ・ホロカ・アイカツ・アイプリ・シャドバ・MTG・モトローラ・Pixel・本家・ポイ活ラボ、自サイト除く10件）で、欠けが無かったため生成器は変更していない。
 - 検証（ローカル生成）: 2,142ページ生成（dist HTML 2,144ページ）、リンクガード リンク切れ0、ヒーローガード異常0。dist/index.html で姉妹サイト10件すべてがサイドバー（#main-nav）内に各1件、main本文内0件を確認。広告スロット data-ad-slot="9533069498" は index.html に存在（dist全体では2,143/2,144ページ、残り1件は /search/ リダイレクト専用ページ）、position:sticky は0ページ。内部リンク機械走査（href="/..." 47,789件）でもリンク切れ0。検証用distは削除済み。
 - push: 変更前にリモート main head（1e303193ed01ce4a607e444690e26c76fedeb0b8）と生成器・STATUS.md の blob SHA がローカルと完全一致することを確認してから、GitHubコネクタ push-files で main へ STATUS.md のみ投入。本番反映は明朝の定期実行による。手動実行はしていない。
+
+### ads.txt 欠落修正（2026-12-11）
+- 本番 /ads.txt が500（生成器が ads.txt を出力していなかった）。ラブカ・ホロカのみ生成器出力ありで200、他観測所は全て同じ欠陥だった。
+- 修正：scripts/generate_site.mjs の robots.txt 出力直後に ads.txt 出力を追加（google.com, pub-9549524315892885, DIRECT, f08c47fec0942fa0）。
+- 公開完了条件に ads.txt 200確認を含める（再発防止）。
