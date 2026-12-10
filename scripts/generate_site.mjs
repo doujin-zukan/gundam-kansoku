@@ -13,6 +13,7 @@ const BASE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(BASE, "site-build", "dist");
 const SITE = "ガンダムカード買取＆販売価格観測所";
 const ORIGIN = "https://gundam.kurousagi-investor.com";
+const INDEXNOW_KEY = "0ccb40fc841ea6115374f895eb042012"; // IndexNow（Bing系への即時通知）用キー。<key>.txt として公開配信する前提の値で秘密情報ではない。
 
 // AdSense差し込み口: 既定値は無効（ユニット未作成）。
 // 環境変数 ADSENSE_CODE（head内）/ ADSENSE_SLOT_HTML（main冒頭）で
@@ -1080,11 +1081,11 @@ ${fallers.length
 <h2>新着収録カード<a class="more-link" href="/all-card/">もっと見る</a></h2>
 <div class="hscroll hscroll-cards">${newest.map((c) => cardHtml(c)).join("")}</div>
 
-<h2>収録区分から探す</h2>
+<h2>収録区分から探す<a class="more-link" href="/series/">もっと見る</a></h2>
 <div class="hscroll hscroll-packs">${seriesList.map((p) =>
   `<div class="card"><div class="name"><a href="/series/${p.key}/">${esc(p.name)}</a></div><div class="muted">${p.members.length}種収録</div></div>`).join("")}</div>
 
-<h2>レアリティから探す</h2>
+<h2>レアリティから探す<a class="more-link" href="/rarity/">もっと見る</a></h2>
 <p>${rarityList.map(([r, ms]) =>
   `<a class="chip rarity" href="/rarity/${raritySlug(r)}/">${esc(r)}（${ms.length}）</a>`).join(" ")}</p>`,
   { active: "home", topPage: true });
@@ -1603,6 +1604,8 @@ if (fs.existsSync(CARD_IMG_SRC)) {
     "  ExpiresDefault \"access plus 0 seconds\"\n" +
     "</IfModule>\n");
 }
+// IndexNow キーファイルを dist ルートへ配置する（Bing系検索エンジンへの即時通知用）。
+writePage(`${INDEXNOW_KEY}.txt`, INDEXNOW_KEY);
 writePage("site.webmanifest", JSON.stringify({
   name: SITE,
   short_name: "ガンダムカード買取＆販売価格観測所",
