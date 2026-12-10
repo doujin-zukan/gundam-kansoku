@@ -219,3 +219,8 @@
 - 変更: 生成器 scripts/generate_site.mjs の SISTER_SITES に「Google Pixel買取＆販売価格観測所」（https://pixel.kurousagi-investor.com/）を追加。表示位置は従来どおりサイドバー（メニュー）内の姉妹サイト欄のみで、本文には置いていない。
 - 検証（ローカル生成）: 2144ページ生成、リンクガード リンク切れ0、ヒーローガード異常0。Pixelリンクは2143ページ（リダイレクト専用の /search/ を除く全ページ）にあり、main本文内への混入0。広告スロット9533069498維持、position:sticky 0ページ（ヘッダー非追従維持）。検証用distは片付け済み。
 - push: 変更前にリモート現行の生成器・STATUS.mdとローカルが完全一致することを確認してから、GitHubコネクタ push-files で main へ投入（生成器＋STATUS.md）。本番反映は明朝の定期実行（daily-update）による。手動実行はしていない。
+
+## 2026-12-10 姉妹サイト一覧の統一を確認
+- 確認: 生成器 scripts/generate_site.mjs の SISTER_SITES は既に統一済み（ラブカ・ホロカ・アイカツ・アイプリ・シャドバ・MTG・モトローラ・Pixel・本家・ポイ活ラボ、自サイト除く10件）で、欠けが無かったため生成器は変更していない。
+- 検証（ローカル生成）: 2,142ページ生成（dist HTML 2,144ページ）、リンクガード リンク切れ0、ヒーローガード異常0。dist/index.html で姉妹サイト10件すべてがサイドバー（#main-nav）内に各1件、main本文内0件を確認。広告スロット data-ad-slot="9533069498" は index.html に存在（dist全体では2,143/2,144ページ、残り1件は /search/ リダイレクト専用ページ）、position:sticky は0ページ。内部リンク機械走査（href="/..." 47,789件）でもリンク切れ0。検証用distは削除済み。
+- push: 変更前にリモート main head（1e303193ed01ce4a607e444690e26c76fedeb0b8）と生成器・STATUS.md の blob SHA がローカルと完全一致することを確認してから、GitHubコネクタ push-files で main へ STATUS.md のみ投入。本番反映は明朝の定期実行による。手動実行はしていない。
