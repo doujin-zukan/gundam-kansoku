@@ -518,9 +518,10 @@ function priceCheckHtml(c) {
 
 // ---------- 自前配信画像の解決（GCG） ----------
 // DB の image_url はバンダイ公式の画像URL。自前配信ファイル
-// （assets/card-img/<slug>.webp.b64）があればそちらを優先し、
-// 無ければ公式URLをそのまま表示する。画像は無加工で保存する
-// （scripts/fetch_images.py／日次収集の selfhost）。
+// （assets/card-img/<slug>.webp.b64）があるものだけ表示し、無い
+// カードは画像なし表示にする（外部URL参照は残さない。デジモン
+// 観測所と同方式、2026-12-13 画像自前化残存確認で是正）。画像は
+// 無加工で保存する（scripts/fetch_images.py／日次収集の selfhost）。
 const selfhostExists = (rel) =>
   fs.existsSync(path.join(BASE, rel)) ||
   fs.existsSync(path.join(BASE, rel + ".b64"));
@@ -528,7 +529,7 @@ for (const c of byCode.values()) {
   if (!c.image_url) continue;
   c.officialImage = c.image_url;
   const local = `/assets/card-img/${slug(c.code)}.webp`;
-  if (selfhostExists(local)) c.image_url = local;
+  c.image_url = selfhostExists(local) ? local : null;
 }
 
 // 公開対象は「価格データが付いたカード」のみ（全観測所共通の
@@ -620,8 +621,8 @@ if (imagelessPubs.length || severeHits.length || inversionHits.length || dupHits
 // 自前配信の内訳ログ
 {
   const remotePubs = pubs.filter(
-    (c) => c.officialImage && c.image_url === c.officialImage);
-  console.log(`[画像] 公開カードの自前配信: ${pubs.length - remotePubs.length} 件 / 公式リモート表示: ${remotePubs.length} 件`);
+    (c) => c.officialImage && !c.image_url);
+  console.log(`[画像] 公開カードの自前配信: ${pubs.length - remotePubs.length} 件 / 画像なし（自前未取得）: ${remotePubs.length} 件`);
 }
 
 const seriesGroups = new Map();
@@ -1138,7 +1139,7 @@ function thumbHtml(item, cls = "thumb") {
     ? ` style="width:${s[0]}px;height:${s[1]}px;display:inline-flex;align-items:center;justify-content:center"`
     : "";
   if (item.image_url) {
-    return `<img class="${cls}" src="${esc(item.image_url)}" alt="${esc(item.name)}" loading="lazy"${sizeAttr}>`;
+    return `<img class="${cls}" src="${esc(item.image_url)}" alt="${esc(item.name)} ${esc(item.card_code)} ${esc(rarityLabel(item.rarity))} カード画像" loading="lazy"${sizeAttr}>`;
   }
   return `<span class="${cls} ph"${phStyle}>画像なし</span>`;
 }
@@ -1486,7 +1487,7 @@ page("all-card/index.html", "/all-card/", "カード一覧",
     return '<svg class="spark" width="200" height="40" viewBox="0 0 200 40"><polyline points="'+pts+'" fill="none" stroke="#2563eb" stroke-width="2"/></svg>';
   }
   function thumb(c){
-    return c.img ? '<img class="thumb" width="54" height="76" style="width:54px;height:76px;object-fit:cover" src="'+c.img+'" alt="" loading="lazy">'
+    return c.img ? '<img class="thumb" width="54" height="76" style="width:54px;height:76px;object-fit:cover" src="'+c.img+'" alt="'+c.name+' '+c.cardCode+' '+c.rarity+' カード画像" loading="lazy">'
                  : '<span class="thumb ph" style="width:54px;height:76px;display:inline-flex;align-items:center;justify-content:center">画像なし</span>';
   }
   function render(){
@@ -1605,7 +1606,7 @@ var arrow = p>0.05?'▲':p<-0.05?'▼':'―';
 return '<span class="chg '+cls+'">'+arrow+(p>0?'+':'')+p.toFixed(1)+'%</span>';
 }
 function thumb(x){
-return x.img ? '<img class="thumb" width="54" height="76" style="width:54px;height:76px;object-fit:cover" src="'+x.img+'" alt="" loading="lazy">'
+return x.img ? '<img class="thumb" width="54" height="76" style="width:54px;height:76px;object-fit:cover" src="'+x.img+'" alt="'+x.name+' '+x.cardCode+' '+x.rarity+' カード画像" loading="lazy">'
              : '<span class="thumb ph" style="width:54px;height:76px;display:inline-flex;align-items:center;justify-content:center">画像なし</span>';
 }
 function render(){
