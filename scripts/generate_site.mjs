@@ -1440,7 +1440,7 @@ ${fallers.length
   { active: "home", topPage: true });
 
 // ---------- カード一覧 ----------
-page("all-card/index.html", "/all-card/", "カード一覧",
+page("all-card/index.html", "/all-card/", "ガンダムカード一覧｜カードの値段・買取価格・相場",
   `ガンダムカード収録${pubs.length}種の買取価格・販売価格・フリマ相場一覧。検索・区分/レアリティ絞り込み・価格/変動率ソート。`,
   `<h1>カード一覧</h1>
 <p class="muted">価格が記録された${pubs.length}種を収録。価格は${today}時点の記録です。</p>
@@ -1554,7 +1554,7 @@ function indexStats(series) {
 </div>`;
 }
 
-page("chart-index/index.html", "/chart-index/", "ガンダム指数",
+page("chart-index/index.html", "/chart-index/", "ガンダムカード指数｜カード価格指数・相場の動き",
   `ガンダムカードの基準価格上位${INDEX_SIZE}種の価格指数。基準日${indexBaseDate}=100。`,
   `<h1>ガンダム指数</h1>
 <p class="muted">基準日（${indexBaseDate}）の基準価格（販売価格→フリマ相場→買取価格→買取目安の優先順で採用）上位${indexMembers.length}種を固定バスケットとし、各カードの価格比の平均を指数化したものです。基準日＝100。<a href="/chart-index/about/">指数の定義・計算方法 →</a></p>
@@ -1767,7 +1767,12 @@ const prices = bh.map((h) => h.price).filter((p) => p != null && p > 0); // ¥0/
 const buy = buyOf(c);
 page(`card/${slug(c.code)}/index.html`, `/card/${slug(c.code)}/`,
 `${c.name}（${c.card_code}）の買取価格・販売価格・相場`,
-`${c.name}（${c.card_code}・${rarityLabel(c.rarity)}）の買取価格・販売価格・フリマ相場と価格推移、買い時判定。買取は店別に比較できます。`,
+(() => { const mp = [];
+  if (c.sellBest?.row?.price > 0) mp.push(`販売価格は${yen(c.sellBest.row.price)}（${c.sellBest.row.date}記録）`);
+  if (buy?.price > 0) mp.push(`買取価格は${yen(buy.price)}（${buy.date}記録）`);
+  return mp.length
+    ? `${c.name}（${c.card_code}・${rarityLabel(c.rarity)}）の値段・相場。${mp.join("、")}。価格推移と買い時判定、関連カードも掲載。買取は店別に比較できます。`
+    : `${c.name}（${c.card_code}・${rarityLabel(c.rarity)}）の買取価格・販売価格・フリマ相場と価格推移、買い時判定。買取は店別に比較できます。`; })(),
 `<h1>${esc(c.name)}</h1>
 <p>${chipsHtml(c)}
 <span class="chip">${esc(c.card_code)}</span></p>
@@ -1851,8 +1856,8 @@ function rankBadge(i) {
 }
 const byBuyRealDesc = [...pubs].filter((c) => c.buyReal)
   .sort((a, b) => b.buyReal.row.price - a.buyReal.row.price);
-page("ranking/index.html", "/ranking/", "高額ランキング",
-"ガンダムカードの総合ランキング・買取価格（店別比較）・販売価格・フリマ相場の高額ランキング。",
+page("ranking/index.html", "/ranking/", "ガンダムカードで一番高いカード｜高額ランキング・買取価格・相場",
+"ガンダムカードで一番高いカードは？買取価格・販売価格・フリマ相場の高額ランキング。値段の高い順に毎日記録。",
 `<h1>高額ランキング</h1>
 <h2>総合ランキング（出典横断・最高価格）</h2>
 <p class="muted small">各カードについて、販売価格・買取価格・買取目安・フリマ相場の中で最も高い記録価格を採用し、出典を明記しています。</p>
@@ -1891,13 +1896,13 @@ ${byBuyPbDesc.filter((c) => c.buyPb).slice(0, 100).map((c, i) =>
 
 // ---------- 収録区分・レアリティの一覧ハブ ----------
 // /series/ と /rarity/ に index が無いとサーバが403を返し、ハブURLが死ぬため一覧ページを置く。
-page("series/index.html", "/series/", "収録区分一覧",
+page("series/index.html", "/series/", "ガンダムカード 弾・シリーズ別一覧｜買取価格・相場",
 `ガンダムカードの収録区分一覧。全${seriesList.length}区分、各区分の収録カードの買取価格・販売価格を観測中。`,
 `<h1>収録区分一覧</h1>
 <p class="muted">収録カードを弾・区分ごとに見る。</p>
 <div class="cards">${seriesList.map((p) =>
   `<div class="card"><div class="name"><a href="/series/${p.key}/">${esc(p.name)}</a></div><div class="muted">${p.members.length}種収録</div></div>`).join("")}</div>`);
-page("rarity/index.html", "/rarity/", "レアリティ一覧",
+page("rarity/index.html", "/rarity/", "ガンダムカード レアリティ別一覧｜買取価格・相場",
 `ガンダムカードのレアリティ一覧。全${rarityList.length}種、各レアリティの収録カードの買取価格・販売価格を観測中。`,
 `<h1>レアリティ一覧</h1>
 <p class="muted">収録カードをレアリティごとに見る。</p>
