@@ -1847,6 +1847,43 @@ function rankBadge(i) {
 }
 const byBuyRealDesc = [...pubs].filter((c) => c.buyReal)
   .sort((a, b) => b.buyReal.row.price - a.buyReal.row.price);
+// 検索意図FAQ（2026-12-16、観測所アクセス施策）：「一番高いカードは？」
+// 「買取価格はどこで確認できる？」等の検索に、実データ（ランキング
+// 1位のカード名・価格・出典・記録日）で答えるFAQをページ下部に置き、
+// FAQPage JSON-LDをheadへ出す。装飾なしの見出し＋段落で控えめに置く。
+// 価格が正の記録が無い場合はFAQ自体を出さない（¥0・価格なしを
+// 答えにしない）。
+function rankingFaq() {
+  const top = byOverallDesc.find((c) => c.overall?.price > 0);
+  if (!top) return { html: "", head: "" };
+  const faqs = [{
+    q: "ガンダムカードで一番高いカードは？",
+    a: `販売価格・買取価格・買取目安・フリマ相場の中で最も高い記録価格で見ると、「${top.name}（${top.card_code}）」が${yen(top.overall.price)}（${top.overall.label}）で最も高額です。出典ごとの順位はこのページの総合ランキング表で確認できます。`,
+    card: top,
+  }, {
+    q: "ガンダムカードの買取価格はどこで確認できますか？",
+    a: "このページの「最高買取ランキング（店別比較）」と各カードの詳細ページで、フルアヘッドと遊々亭の2店舗の買取価格を記録日つきで確認できます。実買取価格が無いカードはPRICE BASEの買取目安を表示しています。価格は毎日記録し、変化した日だけ新しい記録を追加しています。",
+  }];
+  const topBuy = byBuyRealDesc.find((c) => c.buyReal.row.price > 0);
+  if (topBuy) faqs.push({
+    q: "買取価格が一番高いガンダムカードは？",
+    a: `実買取価格（フルアヘッド・遊々亭のうち高い方）で最も高いのは「${topBuy.name}（${topBuy.card_code}）」で、${yen(topBuy.buyReal.row.price)}（${SHOP_LABEL[topBuy.buyReal.src]}・${topBuy.buyReal.row.date}記録）です。`,
+    card: topBuy,
+  });
+  const html = `\n<h2>よくある質問</h2>\n` + faqs.map((f) =>
+    `<h3>${esc(f.q)}</h3>\n<p>${esc(f.a)}${f.card
+      ? ` <a href="/card/${slug(f.card.code)}/">${esc(f.card.name)}の価格推移を見る</a>` : ""}</p>`).join("\n");
+  const ld = {
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question", name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  };
+  const head = `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>\n`;
+  return { html, head };
+}
+const rankingFaqData = rankingFaq();
 page("ranking/index.html", "/ranking/", "ガンダムカードで一番高いカード｜高額ランキング・買取価格・相場",
 "ガンダムカードで一番高いカードは？買取価格・販売価格・フリマ相場の高額ランキング。値段の高い順に毎日記録。",
 `<h1>高額ランキング</h1>
@@ -1883,7 +1920,7 @@ ${byFurimaDesc.filter((c) => c.furima).slice(0, 100).map((c, i) =>
 <table><tr><th>順位</th><th>カード</th><th>レアリティ</th><th>買取目安</th><th>判定</th></tr>
 ${byBuyPbDesc.filter((c) => c.buyPb).slice(0, 100).map((c, i) =>
 `<tr><td>${rankBadge(i)}</td><td>${rankCell(c)}</td><td>${esc(rarityLabel(c.rarity))}</td><td><b>${yen(c.buyPb.price)}</b></td><td>${judgeBadge(c.judge)}</td></tr>`).join("")}
-</table>`);
+</table>${rankingFaqData.html}`, { extraHead: rankingFaqData.head });
 
 // ---------- 収録区分・レアリティの一覧ハブ ----------
 // /series/ と /rarity/ に index が無いとサーバが403を返し、ハブURLが死ぬため一覧ページを置く。
